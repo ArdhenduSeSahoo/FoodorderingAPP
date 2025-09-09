@@ -10,7 +10,7 @@ from typing import List, Optional
 
 from database import get_db, User, FoodItem, FoodCategory, Cart, CartItem, Order, DayOfWeek, OrderStatus
 from auth import get_password_hash, create_access_token, get_current_user, create_user_session
-from ai_agent import food_agent
+from simple_agent import simple_food_agent
 
 app = FastAPI(
     title="AI Food Ordering Chatbot",
@@ -146,9 +146,11 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
 
 @app.post("/api/login")
 async def login(user_data: UserLogin, db: Session = Depends(get_db)):
+    from auth import verify_password
+    
     user = db.query(User).filter(User.username == user_data.username).first()
     
-    if not user or not get_password_hash(user_data.password):
+    if not user or not verify_password(user_data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password"
@@ -177,7 +179,7 @@ async def chat_with_ai(
     
     try:
         # Process message through AI agent
-        response = await food_agent.process_message(
+        response = await simple_food_agent.process_message(
             user_message=chat_data.message,
             user_id=int(current_user.id),
             session_id=session_id
@@ -260,6 +262,12 @@ async def get_user_orders(
         for order in orders
     ]
 
+# Serve the HTML client
+@app.get("/client")
+async def serve_client():
+    from fastapi.responses import FileResponse
+    return FileResponse("client.html")
+
 # Health check
 @app.get("/api/health")
 async def health_check():
@@ -267,7 +275,7 @@ async def health_check():
 
 @app.get("/")
 async def root():
-    return {"message": "AI Food Ordering Chatbot API is running!"}
+    return {"message": "AI Food Ordering Chatbot API is running! Visit /client for the web interface."}
 
 if __name__ == "__main__":
     import uvicorn

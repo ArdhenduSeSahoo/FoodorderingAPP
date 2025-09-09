@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Food Ordering Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: #4f46e5;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .user-message {
+            background: #4f46e5;
+            color: white;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+
+        .bot-message {
+            background: #f3f4f6;
+            color: #374151;
+            align-self: flex-start;
+        }
+
+        .input-container {
+            padding: 20px;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 10px;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #e5e7eb;
+            border-radius: 25px;
+            outline: none;
+            font-size: 16px;
+        }
+
+        .message-input:focus {
+            border-color: #4f46e5;
+        }
+
+        .send-button {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+
+        .send-button:hover {
+            background: #4338ca;
+        }
+
+        .send-button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .auth-container {
+            padding: 40px;
+            text-align: center;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .auth-input {
+            padding: 12px 18px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            outline: none;
+            font-size: 16px;
+        }
+
+        .auth-input:focus {
+            border-color: #4f46e5;
+        }
+
+        .auth-button {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .auth-button:hover {
+            background: #4338ca;
+        }
+
+        .auth-toggle {
+            margin-top: 15px;
+            color: #6b7280;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .typing {
+            background: #f3f4f6;
+            color: #6b7280;
+            padding: 12px 18px;
+            border-radius: 20px;
+            align-self: flex-start;
+            max-width: 80px;
+        }
+
+        .typing::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            text-align: left;
+            animation: dots 1.4s infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60% { content: '...'; }
+            90%, 100% { content: ''; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍕 AI Food Ordering</h1>
+            <p>Your personal food assistant</p>
+        </div>
+
+        <div id="authContainer" class="auth-container">
+            <div class="auth-form">
+                <h2 id="authTitle">Login</h2>
+                <input type="text" id="username" class="auth-input" placeholder="Username" required>
+                <input type="email" id="email" class="auth-input" placeholder="Email" style="display: none;">
+                <input type="password" id="password" class="auth-input" placeholder="Password" required>
+                <input type="text" id="fullName" class="auth-input" placeholder="Full Name (Optional)" style="display: none;">
+                <button id="authButton" class="auth-button">Login</button>
+                <p id="authToggle" class="auth-toggle">Don't have an account? Sign up</p>
+            </div>
+        </div>
+
+        <div id="chatContainer" class="chat-container" style="display: none;">
+            <div class="bot-message">
+                Welcome to AI Food Ordering! I can help you find delicious food for any day of the week, manage your cart, and place orders. What can I help you with today?
+            </div>
+        </div>
+
+        <div id="inputContainer" class="input-container" style="display: none;">
+            <input type="text" id="messageInput" class="message-input" placeholder="Type your message...">
+            <button id="sendButton" class="send-button">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22,2 15,22 11,13 2,9"></polygon>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let authToken = localStorage.getItem('authToken');
+        let sessionId = localStorage.getItem('sessionId');
+        let isLogin = true;
+
+        // DOM elements
+        const authContainer = document.getElementById('authContainer');
+        const chatContainer = document.getElementById('chatContainer');
+        const inputContainer = document.getElementById('inputContainer');
+        const authTitle = document.getElementById('authTitle');
+        const authButton = document.getElementById('authButton');
+        const authToggle = document.getElementById('authToggle');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+
+        // Auth form elements
+        const usernameInput = document.getElementById('username');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const fullNameInput = document.getElementById('fullName');
+
+        // Initialize
+        if (authToken) {
+            showChat();
+        }
+
+        // Auth toggle
+        authToggle.addEventListener('click', () => {
+            isLogin = !isLogin;
+            if (isLogin) {
+                authTitle.textContent = 'Login';
+                authButton.textContent = 'Login';
+                authToggle.textContent = "Don't have an account? Sign up";
+                emailInput.style.display = 'none';
+                fullNameInput.style.display = 'none';
+            } else {
+                authTitle.textContent = 'Sign Up';
+                authButton.textContent = 'Sign Up';
+                authToggle.textContent = "Already have an account? Login";
+                emailInput.style.display = 'block';
+                fullNameInput.style.display = 'block';
+            }
+        });
+
+        // Auth form submission
+        authButton.addEventListener('click', async () => {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+            
+            if (!username || !password) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const endpoint = isLogin ? '/api/login' : '/api/register';
+            const payload = { username, password };
+
+            if (!isLogin) {
+                const email = emailInput.value.trim();
+                if (!email) {
+                    alert('Email is required for registration');
+                    return;
+                }
+                payload.email = email;
+                payload.full_name = fullNameInput.value.trim();
+            }
+
+            try {
+                authButton.textContent = 'Processing...';
+                authButton.disabled = true;
+
+                const response = await fetch(API_BASE + endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    authToken = data.access_token;
+                    localStorage.setItem('authToken', authToken);
+                    localStorage.setItem('userId', data.user_id);
+                    localStorage.setItem('username', data.username);
+                    showChat();
+                } else {
+                    alert(data.detail || 'Authentication failed');
+                }
+            } catch (error) {
+                console.error('Auth error:', error);
+                alert('Connection failed. Please try again.');
+            } finally {
+                authButton.disabled = false;
+                authButton.textContent = isLogin ? 'Login' : 'Sign Up';
+            }
+        });
+
+        // Show chat interface
+        function showChat() {
+            authContainer.style.display = 'none';
+            chatContainer.style.display = 'flex';
+            inputContainer.style.display = 'flex';
+            messageInput.focus();
+        }
+
+        // Send message
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Add user message to chat
+            addMessage(message, 'user');
+            messageInput.value = '';
+            sendButton.disabled = true;
+
+            // Show typing indicator
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing';
+            typingDiv.textContent = 'AI is typing';
+            chatContainer.appendChild(typingDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            try {
+                const response = await fetch(API_BASE + '/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        session_id: sessionId
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Remove typing indicator
+                    chatContainer.removeChild(typingDiv);
+                    
+                    // Add bot response
+                    addMessage(data.response, 'bot');
+                    
+                    // Update session ID
+                    sessionId = data.session_id;
+                    localStorage.setItem('sessionId', sessionId);
+                } else {
+                    chatContainer.removeChild(typingDiv);
+                    if (response.status === 401) {
+                        localStorage.clear();
+                        location.reload();
+                    } else {
+                        addMessage('Sorry, I encountered an error. Please try again.', 'bot');
+                    }
+                }
+            } catch (error) {
+                console.error('Chat error:', error);
+                chatContainer.removeChild(typingDiv);
+                addMessage('Connection failed. Please check your internet connection.', 'bot');
+            } finally {
+                sendButton.disabled = false;
+            }
+        }
+
+        // Add message to chat
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Event listeners
+        sendButton.addEventListener('click', sendMessage);
+        
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Handle auth form submission with Enter key
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && authContainer.style.display !== 'none') {
+                authButton.click();
+            }
+        });
+    </script>
+</body>
+</html>
